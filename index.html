@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mp3 Silly</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="music-player">
+            <nav>
+                <div class="circle">
+                    <i class="fa-solid fa-angle-left"></i>
+                </div>
+                <!-- Clicking this menu button lets you select multiple MP3s -->
+                <div class="circle" onclick="document.getElementById('file-input').click()">
+                    <i class="fa-solid fa-bars"></i>
+                </div>
+            </nav>
+
+            <!-- Added 'multiple' so you can select several songs at once -->
+            <input type="file" id="file-input" accept="audio/*" multiple style="display: none;">
+
+            <img src="images/my melody.jpg" class="song-img">
+            <h1 id="song-title">music</h1>
+            <p id="song-artist">artist</p>
+
+            <audio id="song">
+                <source src="Musics/1.mp3" type="audio/mpeg">
+            </audio>
+            <input type="range" value="0" id="progress">
+
+            <div class="contrls">
+                <!-- Wired up prevSong() and nextSong() to your buttons -->
+                <div onclick="prevSong()"><i class="fa-solid fa-backward"></i></div>
+                <div onclick="playPause()"><i class="fa-solid fa-play" id="ctrlIcon"></i></div>
+                <div onclick="nextSong()"><i class="fa-solid fa-forward"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let progress = document.getElementById("progress");
+        let song = document.getElementById("song");
+        let ctrlIcon = document.getElementById("ctrlIcon");
+        let fileInput = document.getElementById("file-input");
+        let songTitle = document.getElementById("song-title");
+        let songArtist = document.getElementById("song-artist");
+
+        let playlist = [];
+        let currentSongIndex = 0;
+
+        // Import multiple files into the playlist array
+        fileInput.onchange = function(event) {
+            const files = Array.from(event.target.files);
+            if (files.length > 0) {
+                playlist = files;
+                currentSongIndex = 0;
+                loadAndPlaySong(currentSongIndex);
+            }
+        };
+
+        // Load a specific song from the playlist by its index
+        function loadAndPlaySong(index) {
+            const file = playlist[index];
+            if (!file) return;
+
+            const fileURL = URL.createObjectURL(file);
+            song.src = fileURL;
+            
+            songTitle.textContent = file.name.replace(/\.[^/.]+$/, "");
+            songArtist.textContent = `Track ${index + 1} of ${playlist.length}`;
+
+            song.play();
+            ctrlIcon.classList.remove("fa-play");
+            ctrlIcon.classList.add("fa-pause");
+        }
+
+        // Skip to next song (loops back to the first song at the end)
+        function nextSong() {
+            if (playlist.length === 0) return;
+            currentSongIndex = (currentSongIndex + 1) % playlist.length;
+            loadAndPlaySong(currentSongIndex);
+        }
+
+        // Go to previous song (loops to the last song if at the beginning)
+        function prevSong() {
+            if (playlist.length === 0) return;
+            currentSongIndex = (currentSongIndex - 1 + playlist.length) % playlist.length;
+            loadAndPlaySong(currentSongIndex);
+        }
+
+        // Automatically play the next song when the current one finishes
+        song.onended = function() {
+            nextSong();
+        };
+
+        song.onloadedmetadata = function() {
+            progress.max = song.duration;
+            progress.value = song.currentTime;
+        };
+
+        function playPause() {
+            if (ctrlIcon.classList.contains("fa-pause")) {
+                song.pause();
+                ctrlIcon.classList.remove("fa-pause");
+                ctrlIcon.classList.add("fa-play");
+            } else {
+                song.play();
+                ctrlIcon.classList.remove("fa-play");
+                ctrlIcon.classList.add("fa-pause");
+            }
+        }
+
+        song.ontimeupdate = function() {
+            progress.value = song.currentTime;
+        };
+
+        progress.onchange = function() {
+            song.currentTime = progress.value;
+            song.play();
+            ctrlIcon.classList.remove("fa-play");
+            ctrlIcon.classList.add("fa-pause");
+        };
+    </script>
+</body>
+</html>
